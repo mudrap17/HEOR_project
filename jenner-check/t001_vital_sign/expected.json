@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-11-29T08:14:36.663709Z",
+  "_captured_run_id": "r_003d777c49df462aa354130fcaa1f607",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.VS2_POSTL has 7 observations and 6 variables.",
+    "NOTE: The data set WORK.VITAL_SIGN_ANALYSIS_M has 7 observations and 8 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

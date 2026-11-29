@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_vital_sign",
+  "source_file": "Vital_Sign_Analysis.SAS",
+  "source_blob_sha": "18c0ac36f7a4afb0f5838a082ca2e3152ca2c4c6",
+  "source_commit": "143d7e874e2d4e5fc0f3a40eef3a58b42606c724",
+  "notes": "Baseline and post-baseline vital-sign change; the closing PROC COMPARE against the author's reference dataset is omitted; mock cohort_3 and vital_sign tables supplied in autoexec.sas"
+}

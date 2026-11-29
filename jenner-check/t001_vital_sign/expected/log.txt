@@ -1,0 +1,171 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* mock inputs standing in for the project's cohort_3 and sasfile.vital_sign tables */
+4          libname sasfile "%sysfunc(pathname(work))";
+NOTE: Library SASFILE assigned path=/tmp/work/r_003d777c49df462aa354130fcaa1f607/work/2644ffd1-c43a-4da8-8fc9-2c6651cd388e.
+5
+6          data cohort_3;
+7              length patient_id $6 cohort $20;
+8              format index_date death_date date9.;
+9              input patient_id $ cohort $ index_date : date9. death_date : date9. cohortn cohort1n;
+10             datalines;
+14         ;
+15         run;
+NOTE: DATA WORK.COHORT_3
+
+NOTE: Processing inline DATALINES (3 lines)
+
+NOTE: The data set WORK.COHORT_3 has 3 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+16
+17         data sasfile.vital_sign;
+18             length patient_id $6 loinc $8;
+19             format vital_date date9.;
+20             input patient_id $ loinc $ vital_date : date9. value;
+21             datalines;
+36         ;
+37         run;
+NOTE: DATA SASFILE.VITAL_SIGN
+
+NOTE: Processing inline DATALINES (14 lines)
+
+NOTE: The data set SASFILE.VITAL_SIGN has 14 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+38
+39         /* VS */
+40
+41         proc sql;
+42             create table vs1 as
+43             select
+44                 a.*,
+45                 b.index_date,
+46                 b.cohort,
+47                 b.cohortn,
+48                 b.cohort1n,
+49                 b.death_date
+50             from
+51                 sasfile.vital_sign a
+52                 left join cohort_3 b
+53                 on a.patient_id = b.patient_id
+54             /* Cohort Selection */
+55             where
+56                 a.patient_id in (select patient_id from cohort_3) AND
+57                 /*Select records After Index Date-30 Days */
+58                 .z < index_date - 30 < vital_date AND
+59                 loinc in ('8462-4', '8480-6', '8867-4')
+60             order by patient_id, loinc, vital_date;
+61         quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.VS1 created.
+NOTE: PROC SQL statement used.
+62
+63         proc sql;
+64             create table vs2_base as
+65             select
+66                 a.patient_id,
+67                 a.loinc,
+68                 a.cohort1n,
+69                 a.value,
+70                 a.vital_date,
+71                 a.death_date
+72             from
+73                 vs1 a
+74             where
+75                 /*Select records After Index Date-30 Days */
+76                 .z < index_date - 30 < vital_date < index_date + 30 AND
+77                 /*loinc in ("&Loinc.") AND */
+78                 not missing(value)
+79             order by patient_id, loinc, vital_date;
+80         quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.VS2_BASE created.
+NOTE: PROC SQL statement used.
+81
+82         /* Select records After Index Date-30 Days */
+83         Data vs2_base1;
+84             set vs2_base;
+85             by patient_id loinc vital_date;
+86             if last.loinc ;
+87             Rename Value=Base;
+88         run;
+NOTE: DATA WORK.VS2_BASE1
+
+
+NOTE: There were 8 observations read from the data set WORK.VS2_BASE.
+NOTE: The data set WORK.VS2_BASE1 has 6 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+89
+90         /* Post-Baseline */
+91         /* Select Post-Baseline >
+92            - Last available non-missing record after Index Date AND
+93            - Before Death Date (if any death date)
+94            - Will consider them as Baseline Value */
+95
+96         proc sql;
+97             create table vs2_Post as
+98             select
+99                 a.patient_id,
+100                a.loinc,
+101                a.cohort1n,
+102                a.value,
+103                a.vital_date
+104            from
+105                vs1 a
+106            where
+107                /*Select records After Index Date Days*/
+108                .z < index_date < vital_date AND
+109                /*loinc in ("&Loinc.") AND */
+110                not missing(value)
+111            order by patient_id, loinc, vital_date;
+112        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.VS2_POST created.
+NOTE: PROC SQL statement used.
+113
+114        /* Select records After Index Date-30 Days */
+115        Data vs2_Postl;
+116            set vs2_Post;
+117            by patient_id loinc vital_date;
+118            /* Delete Records if any AFTER Death Date */
+119            if death_date ne . and vital_date > death_date > .z then delete;
+120            if last.loinc ; /* Select Latest Record */
+121            Rename Value=Post_Base;
+122        run;
+NOTE: DATA WORK.VS2_POSTL
+
+NOTE: Variable death_date is uninitialized.
+
+NOTE: There were 11 observations read from the data set WORK.VS2_POST.
+NOTE: The data set WORK.VS2_POSTL has 7 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+123
+124        data Vital_Sign_Analysis_m;
+125            merge vs2_base1 (in=a)
+126                  vs2_Postl (in=b);
+127            by patient_id loinc ;
+128            CHG = Post_base - base;
+129        run;
+NOTE: DATA WORK.VITAL_SIGN_ANALYSIS_M
+
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 128:21
+
+NOTE: There were 6 observations read from the data set WORK.VS2_BASE1.
+NOTE: There were 7 observations read from the data set WORK.VS2_POSTL.
+NOTE: The data set WORK.VITAL_SIGN_ANALYSIS_M has 7 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds

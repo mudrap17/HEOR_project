@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_hru",
+  "source_file": "Healthcare_Resource_Utilization.sas",
+  "source_blob_sha": "c9f27e4890edf0d32d4875295ed31e2cafcc931d",
+  "source_commit": "143d7e874e2d4e5fc0f3a40eef3a58b42606c724",
+  "notes": "Cohort/encounter merge and date filter; libname paths pointed at WORK, closing PROC COMPARE omitted; mock cohort and encounter tables supplied in autoexec.sas"
+}

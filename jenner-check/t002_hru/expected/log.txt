@@ -1,0 +1,87 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* mock inputs standing in for the project's cohort and encounter tables */
+4          libname sasfile "%sysfunc(pathname(work))";
+NOTE: Library SASFILE assigned path=/tmp/work/r_5af7bcb13e8f49d09442d98a9c8e34ee/work/64be376c-73a9-4216-8fdf-ce06f7883071.
+5          libname projfile "%sysfunc(pathname(work))";
+NOTE: Library PROJFILE assigned path=/tmp/work/r_5af7bcb13e8f49d09442d98a9c8e34ee/work/64be376c-73a9-4216-8fdf-ce06f7883071.
+6
+7          data sasfile.cohort;
+8              length patient_id $6 cohort $20;
+9              input patient_id $ cohort $ cohortn cohort1n;
+10             datalines;
+14         ;
+15         run;
+NOTE: DATA SASFILE.COHORT
+
+NOTE: Processing inline DATALINES (3 lines)
+
+NOTE: The data set SASFILE.COHORT has 3 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+16
+17         data projfile.encounter;
+18             length patient_id $6 encounter_type $12;
+19             format encounter_start_date datetime20.;
+20             input patient_id $ encounter_type $ encounter_start_date : datetime20.;
+21             datalines;
+28         ;
+29         run;
+NOTE: DATA PROJFILE.ENCOUNTER
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set PROJFILE.ENCOUNTER has 6 observations and 3 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+30
+31         proc sort data=sasfile.cohort;
+32             by patient_id;
+33         run;
+NOTE: PROC SORT data=SASFILE.COHORT
+
+NOTE: There were 3 observations read from the data set SASFILE.COHORT.
+NOTE: The data set SASFILE.COHORT has 3 observations and 4 variables.
+NOTE: PROC SORT statement used.
+34
+35         proc sort data=projfile.encounter;
+36             by patient_id;
+37         run;
+NOTE: PROC SORT data=PROJFILE.ENCOUNTER
+
+NOTE: There were 6 observations read from the data set PROJFILE.ENCOUNTER.
+NOTE: The data set PROJFILE.ENCOUNTER has 6 observations and 3 variables.
+NOTE: PROC SORT statement used.
+38
+39         data HRU_1;
+40             merge sasfile.cohort(in=a) projfile.encounter;
+41             by patient_id;
+42             if a;
+43         run;
+NOTE: DATA WORK.HRU_1
+
+
+NOTE: There were 3 observations read from the data set SASFILE.COHORT.
+NOTE: There were 6 observations read from the data set PROJFILE.ENCOUNTER.
+NOTE: The data set WORK.HRU_1 has 5 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+44
+45         data HRU_2;
+46             set HRU_1;
+47             where '01Jan2017'd <= datepart(encounter_start_date) <= '30Nov2022'd;
+48             keep patient_id encounter_type cohort cohortn cohort1n;
+49         run;
+NOTE: DATA WORK.HRU_2
+
+
+NOTE: There were 3 observations read from the data set WORK.HRU_1.
+      WHERE ('01JAN2017'D<=DATEPART(encounter_start_date)) and (DATEPART(encounter_start_date)<='30NOV2022'D);
+NOTE: The data set WORK.HRU_2 has 3 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds

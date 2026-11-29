@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-11-29T08:14:36.664704Z",
+  "_captured_run_id": "r_5af7bcb13e8f49d09442d98a9c8e34ee",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.HRU_1 has 5 observations and 6 variables.",
+    "NOTE: The data set WORK.HRU_2 has 3 observations and 5 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
